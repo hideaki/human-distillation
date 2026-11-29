@@ -40,6 +40,14 @@ in step when a feature is added or the way to publish changes.
                           scenes are a later take in a smaller window, and
                           a little larger. The README's caption keeps to
                           one line and leaves these details to this file.
+                          Also `duplicate-sign-in.png` and
+                          `duplicate-share.png`, for the README's steps to
+                          a copy of one's own: the top right corner of the
+                          shared copy in a browser, in Claude's dark
+                          colours, cut from the user's screenshots (760
+                          wide, from x 1240 of a 2000-wide shot) with
+                          numbered rings drawn by ImageMagick. Retake them
+                          when Claude's Share menu changes.
                           Also `design-questions.md`: why the questions
                           feature has its shape (see the working rules).
     index.html, app.js, content.js, styles.css (in the root)
@@ -197,9 +205,10 @@ uses the user's existing connections with no sign-in of its own.
   works on a person's own copy and never on a copy they were given a link
   to. `rt.inbox` is false for a viewer who is not the owner (`isOwner()`
   needs no declared capability).
-- A visitor to someone else's copy may get no `sample`: seen once, on the
-  shared copy in the Claude desktop app, where Send stayed grey until the
-  visitor duplicated the artifact. The page treats it like any view without
+- A visitor to someone else's copy may get no `sample`: seen on the shared
+  copy in a browser, signed out and signed in, and in the Claude desktop
+  app, where Send stayed grey until the visitor duplicated the artifact
+  (Share, then Duplicate). The page treats it like any view without
   Claude (`rt.state` is `'none'`, `offline()` in `app.js`).
 - A connector the viewer has not added: `connectors()` asks the runtime for
   the list at load (listing never prompts) and `rt.missing` records what is

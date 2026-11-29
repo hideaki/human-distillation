@@ -23,11 +23,25 @@ AI.
 *Recorded on the live artifact; the answers are Claude's own, with the waits
 cut short. Also available as [MP4](docs/demo.mp4).*
 
-**Try it now:** [open it in Claude](https://claude.ai/artifact/DT4Eotmtno3AZhJtxc7fA5). It opens
-on a worked example, which you can read as it is. To ask a question of your
-own, first duplicate the artifact in Claude: on the shared copy the Send
-button stays grey for a visitor. Your copy's questions are answered by Claude
-on your own account, so it needs one and counts against your usage.
+**Try it now:** [open the shared copy](https://claude.ai/artifact/DT4Eotmtno3AZhJtxc7fA5). It opens
+on a worked example, which you can read as it is. A blue bar under the header
+says "Claude is not reachable from this view": nobody can ask on the shared
+copy. To ask questions of your own, make a copy of it, in three clicks:
+
+1. Click **Sign in**, at the top right, and sign in to your Claude account.
+   The blue bar is still there once you are signed in.
+
+   ![The top right corner of the shared copy, with "Sign in" marked 1](docs/duplicate-sign-in.png)
+
+2. Click **Share**, at the top right.
+3. Click **Duplicate**, beside "Make a copy".
+
+   ![The Share menu open, with "Share" marked 2 and "Duplicate" marked 3](docs/duplicate-share.png)
+
+The copy is yours and private until you share it. The blue bar is gone there
+and Send works. Its questions are answered by Claude on your own account, so
+they count against your usage, and the first one asks you to allow that. In
+the Claude desktop app you are already signed in, so start at step 2.
 
 ## What it is
 
@@ -109,13 +123,13 @@ an answer loses you, which happens a lot with hard material.
 The app runs as a Claude artifact, and that is the one way to use it for
 real: the answers come from Claude, on your own account. The link under the
 [demo](#demo) opens a shared copy. A visitor can read it, but cannot ask on
-it: the message box stays grey (seen in the Claude desktop app, with a
-visitor on their own account). There are two ways to a copy of your own:
+it: the message box stays grey, signed in or not (seen in a browser and in
+the Claude desktop app). There are two ways to a copy of your own:
 
-- **Duplicate the shared copy** in Claude. That is enough to ask questions.
-  It stays as it was when you duplicated it, and it cannot be sent an answer
-  from another chat, because the shared copy is published without the store
-  that needs.
+- **Duplicate the shared copy**, with the three clicks shown under the
+  [demo](#demo). That is enough to ask questions. It stays as it was when
+  you duplicated it, and it cannot be sent an answer from another chat,
+  because the shared copy is published without the store that needs.
 - **Publish it yourself**, as described below. This is the one way to a copy
   that can be sent an answer from another chat.
 
@@ -315,8 +329,8 @@ changed is in [docs/design-questions.md](docs/design-questions.md).
   leads to it, and with nothing from other branches or other conversations.
 - **Sharing.** Someone you share the artifact with sees none of your
   conversations, which are in your browser. They can read the worked
-  example. In the one case seen, a visitor on another account in the Claude
-  desktop app, they could not ask until they duplicated the artifact. A
+  example, but cannot ask there (seen in a browser and in the Claude desktop
+  app). With Share, then Duplicate, they make a copy of their own. A
   duplicate is their own copy: its questions run on their Claude account and
   their connectors, and its conversations stay in their browser.
 - **What a search sends out.** With "Search the web" ticked, the queries

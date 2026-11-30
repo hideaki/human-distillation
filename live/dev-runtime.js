@@ -21,6 +21,11 @@
 //                     with a comma). It is not listed, and a call to it is refused.
 //   ?gone=web         it is listed, but a call to it is refused as not connected
 //
+// For a view inside Claude where Claude cannot be asked:
+//   ?missing=sample   use("sample") gives nothing. With ?visitor this is a visitor
+//                     to someone else's copy, as on the shared copy; alone it is
+//                     the owner of a copy that was published without "sample".
+//
 // For the inbox (an answer sent to the page from another conversation):
 //   claude.deliver(data, id)   in the console: plays that conversation's Claude
 //                     writing a document to the inbox
@@ -32,6 +37,7 @@
 //                     to questions 1 and 3, each named by its number
 //   ?missing=db       the page was published without the store: no inbox
 //   ?visitor          the viewer is not the owner of this copy: the inbox reads empty
+//                     (and see ?missing=sample above)
 
 (() => {
   'use strict';
@@ -450,7 +456,7 @@
   if (asked.get('send') === 'questions') setTimeout(() => deliver(QUESTIONS, 'questions'), 1500);
 
   const caps = {
-    sample,
+    sample: without('missing').includes('sample') ? null : sample,
     mcp,
     db: without('missing').includes('db') ? null : db,
     // Who is looking: the page asks only whether it is the owner.

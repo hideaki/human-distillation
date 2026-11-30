@@ -120,7 +120,10 @@ const LLM = (() => {
   // says which of them is not offered because the viewer has not added its
   // connector, which the message box then tells them.
   // `inbox` says whether answers can be sent to this page (see "the inbox").
-  const rt = { state: 'starting', sample: null, mcp: null, limits: null, standIn: false, notion: false, web: false, missing: { notion: false, web: false }, denied: false, inbox: false };
+  // `inside` says the page runs inside Claude, whether or not Claude can be
+  // asked there, and `owner` whether the viewer owns this copy: true, false,
+  // or null where that cannot be asked. `howTo` goes by these two.
+  const rt = { state: 'starting', sample: null, mcp: null, limits: null, standIn: false, notion: false, web: false, missing: { notion: false, web: false }, denied: false, inbox: false, inside: false, owner: null };
   let changed = () => {};
   // One capability of the runtime, or null where this view has none.
   const use = name => {
@@ -151,9 +154,20 @@ const LLM = (() => {
     if (!has(WEB)) lacks('web');
   }
 
+  // Whether the viewer owns this copy can be asked with nothing declared.
+  const owner = use('user')
+    .then(user => (user && typeof user.isOwner === 'function' ? Promise.resolve().then(() => user.isOwner()).catch(() => null) : null))
+    .then(is => {
+      rt.owner = typeof is === 'boolean' ? is : null;
+      // An answer that comes after the page has started changes its advice.
+      if (rt.state === 'none') changed();
+      return rt.owner;
+    });
+
   const ready = (async () => {
     const c = window.claude;
     if (!c || typeof c.use !== 'function') { rt.state = 'none'; return rt; }
+    rt.inside = true;
     const [sample, mcp] = await Promise.all([use('sample'), use('mcp')]);
     rt.sample = sample;
     rt.mcp = mcp;
@@ -168,6 +182,13 @@ const LLM = (() => {
     if (rt.notion) {
       let timer;
       await Promise.race([connectors(mcp), new Promise(done => { timer = setTimeout(done, 1500); })]);
+      clearTimeout(timer);
+    }
+    // With no Claude, what the page advises depends on whose copy this is
+    // (`howTo`), so it waits a moment to hear.
+    if (!sample) {
+      let timer;
+      await Promise.race([owner, new Promise(done => { timer = setTimeout(done, 1500); })]);
       clearTimeout(timer);
     }
     rt.state = sample ? 'ready' : 'none';
@@ -195,13 +216,11 @@ const LLM = (() => {
   const INBOX = 'inbox';
   // Not part of `ready`: the first question does not wait for the store.
   const box = (async () => {
-    const [db, user] = await Promise.all([use('db'), use('user')]);
+    const [db, mine] = await Promise.all([use('db'), owner]);
     if (!db) return null;
-    // Whether the viewer owns this copy can be asked with nothing declared.
-    // Where it cannot be asked, the inbox is taken to be theirs.
-    const owner = user && typeof user.isOwner === 'function'
-      ? await Promise.resolve().then(() => user.isOwner()).catch(() => null) : null;
-    rt.inbox = owner !== false;
+    // Where it cannot be asked whose copy this is, the inbox is taken to be
+    // the viewer's.
+    rt.inbox = mine !== false;
     changed();
     return db;
   })();
@@ -945,9 +964,29 @@ const LLM = (() => {
 
   const FINAL = new Set(['no_runtime', 'not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed']);
 
+  // Where Claude cannot be asked: how to get to where it can, in one
+  // sentence. `what` is what the reader set out to do ("ask about a
+  // passage"). There are three such views, and the advice differs:
+  //   - outside Claude, with no runtime at all: open the page inside Claude.
+  //   - inside Claude, on a copy that is someone else's (the shared copy): a
+  //     visitor gets no `sample` there, signed in or not, and a copy of
+  //     their own does. This is also said where it cannot be asked whose
+  //     copy it is.
+  //   - inside Claude, on the viewer's own copy: a copy of it would be no
+  //     better. The likely cause is that it was published without `sample`,
+  //     which the page cannot tell from an account or app that lacks it.
+  // `full` is for the bar under the header, read by someone who may not be
+  // signed in yet. The steps are those of Claude's Share menu, named here
+  // and nowhere else in the page: change them here when that menu changes.
+  function howTo(what, full) {
+    if (!rt.inside) return `Open this page inside Claude to ${what}.`;
+    if (rt.owner === true) return `To ${what}, publish this copy again with "sample" declared: it is yours, and seems to have been published without it.`;
+    return `To ${what}, make a copy of this page: ${full ? 'sign in, then Share and Duplicate' : 'Share, then Duplicate'}, at the top right.`;
+  }
+
   function errorText(code) {
     switch (code) {
-      case 'no_runtime': return 'Claude is not reachable from this view. Open this page inside Claude to get answers.';
+      case 'no_runtime': return 'Claude is not reachable from this view. ' + howTo('get answers');
       case 'not_granted': return 'Claude was not allowed for this visit. Reload the page and choose Allow.';
       case 'sampling_disabled':
       case 'not_declared':
@@ -973,6 +1012,6 @@ const LLM = (() => {
     inbox, discard, fromInbox, summaryIn,
     passagePrompt, askPrompt, partPrompt, formulaPrompt, symbolPrompt, termPrompt, followPrompt, backPrompt, DRAW, WORDED,
     HELPS, helpPrompt, askedPrompt, CHECK, CHECK_AGAIN, sheetNote, replyText,
-    errorText, isFinal: code => FINAL.has(code),
+    errorText, howTo, isFinal: code => FINAL.has(code),
   };
 })();

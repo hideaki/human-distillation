@@ -1312,6 +1312,33 @@
     await until(() => txt($('#notice')).startsWith('Claude was not allowed for this visit'), 'the notice at the top');
   });
 
+  test('Awkward paths', 'a visitor to someone else\'s copy, where Claude cannot be asked, is told how to get a copy of their own', async () => {
+    // The shared copy as a reviewer finds it: inside Claude, with no "sample".
+    await load({ query: 'visitor&missing=sample' });
+    eq(txt($('#notice')), 'Claude is not reachable from this view, so new questions cannot be answered here. To ask, make a copy of this page: sign in, then Share and Duplicate, at the top right. What you already have can still be read.', 'The notice');
+    ok($$('.math', mainText()).length >= 6 && !$('.math.raw', mainText()), 'The worked example can be read as it is');
+    const root = pane('root');
+    type($('.composer .msg', root), 'Can I ask this?');
+    ok($('.composer .send', root).disabled, 'Send stays off, with a question typed');
+    const s = $$('.sent', mainText()).find(e => !e.querySelector('mark, .math, .gloss') && !e.closest('mark'));
+    await click(s, 'a sentence with no thread');
+    await until(() => toastText(), 'the advice');
+    eq(toastText(), 'To ask about a passage, make a copy of this page: Share, then Duplicate, at the top right.', 'Pointing at a sentence');
+    ok(!pop(), 'No menu opens');
+    // The passage that has a thread still opens it.
+    await click($('mark[data-node="n1"]', mainText()), 'the marked passage');
+    await until(() => pane('n1'), 'its thread');
+    ok($('.composer .send', pane('n1')).disabled, 'Send is off there too');
+    eq(calls().length, 0, 'Nothing is asked of Claude');
+    // The owner of a copy published without "sample": a copy of it would not help.
+    await load({ query: 'missing=sample' });
+    const told = txt($('#notice'));
+    has(told, 'Claude is not reachable from this view, so new questions cannot be answered here. To ask, publish this copy again with "sample" declared', 'The notice for the owner');
+    ok(!/Duplicate/.test(told), 'The owner is not told to duplicate');
+    ok($('.composer .send', pane('root')).disabled, 'Send is off');
+    eq(calls().length, 0, 'Nothing is asked of Claude');
+  });
+
   test('Awkward paths', 'Stop on #slow, before anything is written', async () => {
     await load();
     await askFirst('Take your time #slow', { wait: false });

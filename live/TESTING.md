@@ -157,6 +157,15 @@ keeps them in the browser under a key of its own, which `load` clears. With
 `query: 'missing=db'` the page has no store, and with `query: 'visitor'` the
 viewer is not the owner of the copy.
 
+A test can load the page for a viewer inside Claude who cannot ask:
+`load({ query: 'visitor&missing=sample' })` is a visitor to someone else's
+copy, as on the shared copy, and `query: 'missing=sample'` the owner of a
+copy published without `sample`. One test covers both: what the bar under
+the header advises, that Send is off, that pointing at a sentence gives the
+same advice, and that nothing is asked of Claude. The page with no runtime
+at all is not driven by the flow tests (`/bare` shows it); its wording is
+checked in the parsing tests, with that of the other two.
+
 A test can load the page for a viewer who lacks a connector:
 `given('main', { query: 'missing=web' })`. The stand-in reads this from the
 address of the page (`missing=` for a connector that is not listed, `gone=`

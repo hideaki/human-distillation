@@ -576,3 +576,31 @@ test('errors: every code has words for the reader, and the final ones are known'
   assert.equal(LLM.isFinal('not_granted'), true);
   assert.equal(LLM.isFinal('refused'), false);
 });
+
+test('errors: with no Claude, the advice goes by where the page is and whose copy it is', async () => {
+  // A view inside Claude that gives no "sample"; `user` says who is looking.
+  const inside = async user => {
+    const L = llm({ claude: { use: async name => (name === 'user' ? user : null) } });
+    await L.ready;
+    return L;
+  };
+  const COPY = 'make a copy of this page: Share, then Duplicate, at the top right.';
+  const bare = llm();
+  await bare.ready;
+  assert.equal(bare.howTo('ask about a passage'), 'Open this page inside Claude to ask about a passage.', 'outside Claude');
+  assert.equal(bare.errorText('no_runtime'), 'Claude is not reachable from this view. Open this page inside Claude to get answers.');
+  const visitor = await inside({ isOwner: async () => false });
+  assert.equal(visitor.rt.state, 'none');
+  assert.equal(visitor.howTo('ask about a passage'), 'To ask about a passage, ' + COPY, 'a visitor to someone else\'s copy');
+  assert.equal(visitor.howTo('ask', true), 'To ask, make a copy of this page: sign in, then Share and Duplicate, at the top right.', 'in the bar under the header');
+  assert.equal(visitor.errorText('no_runtime'), 'Claude is not reachable from this view. To get answers, ' + COPY);
+  // Where it cannot be asked whose copy this is, the same is said.
+  for (const user of [null, {}, { isOwner: async () => { throw new Error('no'); } }]) {
+    assert.equal((await inside(user)).howTo('check your answers'), 'To check your answers, ' + COPY);
+  }
+  // A copy of their own copy would not help its owner.
+  const owner = await inside({ isOwner: async () => true });
+  assert.equal(owner.howTo('ask'), owner.howTo('ask', true));
+  assert.match(owner.howTo('ask'), /^To ask, publish this copy again with "sample" declared/);
+  assert.doesNotMatch(owner.howTo('ask'), /Duplicate/);
+});

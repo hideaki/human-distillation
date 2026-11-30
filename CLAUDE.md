@@ -62,7 +62,10 @@ in step when a feature is added or the way to publish changes.
   `#math`, `#slow`, `#long`, `#error`, `#refuse`, `#deny`, "notion" and `#web`
   (with `#parts` or `#skim` for a long page, read whole or only its start).
   `?missing=web` or `?missing=notion` in the page's address plays a viewer
-  who has not added that connector. For the inbox: `?send=questions` has a
+  who has not added that connector. `?visitor&missing=sample` plays a
+  visitor to someone else's copy who cannot ask (the shared copy), and
+  `?missing=sample` alone the owner of a copy published without `sample`.
+  For the inbox: `?send=questions` has a
   sample answer arrive that asks the reader four questions, the last with
   no quote and worded with its options (in a question's
   thread, "What would you pick?" or `#offer` makes the stand-in propose an
@@ -209,7 +212,19 @@ uses the user's existing connections with no sign-in of its own.
   copy in a browser, signed out and signed in, and in the Claude desktop
   app, where Send stayed grey until the visitor duplicated the artifact
   (Share, then Duplicate). The page treats it like any view without
-  Claude (`rt.state` is `'none'`, `offline()` in `app.js`).
+  Claude (`rt.state` is `'none'`, `offline()` in `app.js`), except in what
+  it advises.
+- That advice is worded in one place, `LLM.howTo`, for the bar under the
+  header, the toasts, the tooltips of a question's menu and the
+  `no_runtime` error. Outside Claude (no `window.claude`): open the page
+  inside Claude. Inside Claude (`rt.inside`) with no `sample`: make a copy,
+  with Share, then Duplicate. The bar also says to sign in. The owner of
+  such a copy (`rt.owner`, from `isOwner()`) is not told to duplicate, since
+  a copy of their own copy would be no better: they are told to publish it
+  again with `sample`. Where `isOwner()` cannot be asked, the viewer is
+  taken for a visitor here, and for the owner by the inbox. When Claude's
+  Share menu changes, `howTo` is what to change, with the README's steps and
+  its two screenshots.
 - A connector the viewer has not added: `connectors()` asks the runtime for
   the list at load (listing never prompts) and `rt.missing` records what is
   absent. That lookup is then not lent to Claude, and the message box shows

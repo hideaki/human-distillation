@@ -1516,7 +1516,7 @@
   function renderNotice() {
     const rt = LLM.rt;
     const msg = rt.state === 'none'
-      ? 'Claude is not reachable from this view, so new questions cannot be answered here. Open this page inside Claude to ask. What you already have can still be read.'
+      ? `Claude is not reachable from this view, so new questions cannot be answered here. ${LLM.howTo('ask', true)} What you already have can still be read.`
       : rt.denied ? 'Claude was not allowed for this visit, so new questions cannot be answered. Reload the page and choose Allow.'
         : rt.standIn ? 'Local preview. Answers here are placeholders from a stand-in, not from Claude.' : '';
     const n = $('#notice');
@@ -2223,7 +2223,7 @@
     // A formula that already has a thread opens it, as a highlighted passage does.
     const existing = (formula || offline()) && findExisting(p);
     if (existing) { openBeside(p.ci, existing.id); render(); return; }
-    if (offline()) { toast('Open this page inside Claude to ask about a passage.'); return; }
+    if (offline()) { toast(LLM.howTo('ask about a passage')); return; }
     if (sym) {
       ui.pendingMath = symsOf(formula, p.sym);
       ui.pendingMath.forEach(g => g.classList.add('pending'));
@@ -2246,7 +2246,7 @@
     const p = { ci: colIndex(c), nodeId: c.dataset.node, start: at, end: at, text, fig: +host.dataset.fig, part };
     const existing = findExisting(p);
     if (existing) { openBeside(p.ci, existing.id); render(); return; }
-    if (offline()) { toast('Open this page inside Claude to ask about a part of the diagram.'); return; }
+    if (offline()) { toast(LLM.howTo('ask about a part of the diagram')); return; }
     hideGloss();
     closePop();
     target.classList.add('pending');
@@ -2330,7 +2330,7 @@
     // the button.
     const more = el('input', {
       type: 'text', id: 'pop-ask', placeholder: 'Ask about this question…', 'aria-label': 'Your question about this question', autocomplete: 'off',
-      disabled: off, title: off ? 'Open this page inside Claude to get help with a question.' : null,
+      disabled: off, title: off ? LLM.howTo('get help with a question') : null,
     });
     more.addEventListener('keydown', ev => {
       if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return;
@@ -2354,7 +2354,7 @@
         // it and asks nothing new, as a passage with a thread opens it.
         th ? el('div.line.helps', {}, el('button.btn', { on: { click: () => { closePop(); showThread(th); } } }, 'Open the thread'))
           : el('div.line.helps', {},
-            el('button', { disabled: off, title: off ? 'Open this page inside Claude to get help with a question.' : null, on: { click: () => helpWith(id, 'help') } }, LLM.HELPS.help.q),
+            el('button', { disabled: off, title: off ? LLM.howTo('get help with a question') : null, on: { click: () => helpWith(id, 'help') } }, LLM.HELPS.help.q),
             more)));
     place(pop, rect, false);
     if (!matchMedia('(hover: none)').matches) { box.focus({ preventScroll: true }); box.select(); }
@@ -2486,7 +2486,7 @@
     if (!sh) return;
     let th = checkThread(), focusId = null;
     if (th && sh.checked === sh.rev) { showThread(th); return; }
-    if (offline()) { toast('Open this page inside Claude to check your answers.'); return; }
+    if (offline()) { toast(LLM.howTo('check your answers')); return; }
     if (!sh.asks.some(a => a.state === 'answered')) { toast('Answer a question first.'); return; }
     if (!th) {
       th = newNode({ parent: sh.node, anchor: { start: FAR, end: FAR, text: 'Your answers', check: true }, q: 'Check my answers together', prompt: LLM.CHECK, ready: false });

@@ -40,14 +40,17 @@ in step when a feature is added or the way to publish changes.
                           scenes are a later take in a smaller window, and
                           a little larger. The README's caption keeps to
                           one line and leaves these details to this file.
-                          Also `duplicate-sign-in.png` and
-                          `duplicate-share.png`, for the README's steps to
-                          a copy of one's own: the top right corner of the
-                          shared copy in a browser, in Claude's dark
-                          colours, cut from the user's screenshots (760
-                          wide, from x 1240 of a 2000-wide shot) with
-                          numbered rings drawn by ImageMagick. Retake them
-                          when Claude's Share menu changes.
+                          Also `duplicate-sign-in.png`,
+                          `duplicate-menu.png` and
+                          `duplicate-confirm.png`, for the README's steps to
+                          a copy of one's own: the shared copy in a
+                          browser, in Claude's light colours, cut from the
+                          author's screenshots of 11 December 2026 (each
+                          760 wide, from a 2000-wide shot: the top right
+                          corner, the top left with the "⋯" menu open, and
+                          the dialog in the middle) with numbered rings
+                          drawn by ImageMagick. Retake them when Claude's
+                          way to duplicate changes.
                           Also `design-questions.md`: why the questions
                           feature has its shape (see the working rules).
     index.html, app.js, content.js, styles.css (in the root)
@@ -207,11 +210,17 @@ uses the user's existing connections with no sign-in of its own.
   store refuses a write from an outside visitor whatever the rule. So it
   works on a person's own copy and never on a copy they were given a link
   to. `rt.inbox` is false for a viewer who is not the owner (`isOwner()`
-  needs no declared capability).
+  needs no declared capability). A duplicate of the shared copy is its
+  maker's own copy and has the inbox: the shared copy declares `db` with
+  the rule since 11 December 2026, and a duplicate made after that took an
+  answer sent from a chat (seen by the author; whether the duplicate also
+  carries the owner-only rule was not read back).
 - A visitor to someone else's copy may get no `sample`: seen on the shared
   copy in a browser, signed out and signed in, and in the Claude desktop
   app, where Send stayed grey until the visitor duplicated the artifact
-  (Share, then Duplicate). The page treats it like any view without
+  (Share, then Duplicate; since December 2026 the README's steps go by the
+  "⋯" menu beside the title instead, and whether Share still offers
+  Duplicate was not checked). The page treats it like any view without
   Claude (`rt.state` is `'none'`, `offline()` in `app.js`), except in what
   it advises.
 - That advice is worded in one place, `LLM.howTo`, for the bar under the

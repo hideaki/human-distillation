@@ -25,8 +25,9 @@ cut short. Also available as [MP4](docs/demo.mp4).*
 
 **Try it now:** [open the shared copy](https://claude.ai/artifact/DT4Eotmtno3AZhJtxc7fA5). It opens
 on a worked example, which you can read as it is. To ask questions of your
-own, make a copy of it: **Sign in**, then **Share**, then **Duplicate**
-([the three clicks, with pictures](#duplicate-the-shared-copy)). Nobody can
+own, make a copy of it: **Sign in**, then the **⋯** menu beside the title,
+then **Duplicate**
+([the clicks, with pictures](#duplicate-the-shared-copy)). Nobody can
 ask on the shared copy itself, and a blue bar under its header says so.
 
 ## What it is
@@ -112,13 +113,14 @@ real: the answers come from Claude, on your own account. The link under the
 it: the message box stays grey, signed in or not (seen in a browser and in
 the Claude desktop app). There are two ways to a copy of your own:
 
-- **Duplicate the shared copy**, with the three clicks shown in
-  [Duplicate the shared copy](#duplicate-the-shared-copy). That is enough to
-  ask questions. It stays as it was when you duplicated it, and it cannot be
-  sent an answer from another chat, because the shared copy is published
-  without the store that needs.
-- **Publish it yourself**, as described below. This is the one way to a copy
-  that can be sent an answer from another chat.
+- **Duplicate the shared copy**, with the clicks shown in
+  [Duplicate the shared copy](#duplicate-the-shared-copy). The copy does
+  everything: you can ask on it, and a Claude chat of yours can
+  [send it an answer](#send-an-answer-from-another-chat) to study. It stays
+  as it was when you duplicated it, so it does not get later versions of the
+  app.
+- **Publish it yourself**, as described below, for a copy you can change and
+  bring up to date.
 
 It has no server and no API key. It is one HTML file that Claude hosts
 as an artifact, a page on claude.ai that is private until you share it. The
@@ -142,15 +144,22 @@ using it, and the app has no sign-in of its own.
 
    ![The top right corner of the shared copy, with "Sign in" marked 1](docs/duplicate-sign-in.png)
 
-2. Click **Share**, at the top right.
-3. Click **Duplicate**, beside "Make a copy".
+2. Click **⋯**, beside the title at the top left.
+3. Click **Duplicate** in the menu.
 
-   ![The Share menu open, with "Share" marked 2 and "Duplicate" marked 3](docs/duplicate-share.png)
+   ![The menu beside the title open, with "⋯" marked 2 and "Duplicate" marked 3](docs/duplicate-menu.png)
+
+4. Claude lists what the copy will use: Notion, Parallel Search and Claude
+   itself. Click **Duplicate** again.
+
+   ![The dialog "Duplicate Human Distillation?", with its "Duplicate" button marked 4](docs/duplicate-confirm.png)
 
 The copy is yours and private until you share it. The blue bar is gone there
 and Send works. Its questions are answered by Claude on your own account, so
-they count against your usage, and the first one asks you to allow that. In
-the Claude desktop app you are already signed in, so start at step 2.
+they count against your usage, and the first one asks you to allow that. A
+Claude chat of yours can also
+[send it an answer](#send-an-answer-from-another-chat) to study. In the
+Claude desktop app you are already signed in, so start at step 2.
 
 ### Publish your own copy
 
@@ -226,8 +235,10 @@ A hard answer often turns up in an ordinary Claude chat, in the middle of
 other work. It can be moved here to be studied, without asking the question
 again.
 
-This needs a copy of your own, published with `db` as above. In any Claude
-chat, after the answer you want to study, say for example:
+This needs a copy of your own: a
+[duplicate of the shared copy](#duplicate-the-shared-copy), or one you
+published with `db` as above. In any Claude chat, after the answer you want
+to study, say for example:
 
 > Send that answer, with its question, to this artifact:
 > `https://claude.ai/artifact/…` (the link of your copy)
@@ -258,10 +269,11 @@ A few things about it:
 - **Tables and headings.** An answer from a chat often has them. The page
   draws a table as a table and a heading as a bold line. Its own answers
   have neither.
-- **Not on the shared copy.** Only the owner of an artifact can write to its
-  store, so nobody can send an answer to a copy they were only given a link
-  to. The shared copy is also published without the store, so a duplicate of
-  it has none. This is why you need to publish your own.
+- **Not on the shared copy itself.** Only the owner of an artifact can write
+  to its store, so nobody can send an answer to a copy they were only given
+  a link to. A duplicate is your own, so it works there (seen on a duplicate
+  made on 11 December 2026). A duplicate made before that day has no store,
+  because the shared copy had none until then: duplicate it again.
 - **Where the document stays.** In the artifact's store on Claude's side,
   readable by you alone, until you delete the conversation in the page. Your
   other browsers and devices open it from there too. What you ask after that
@@ -334,8 +346,9 @@ changed is in [docs/design-questions.md](docs/design-questions.md).
 - **Sharing.** Someone you share the artifact with sees none of your
   conversations, which are in your browser. They can read the worked
   example, but cannot ask there (seen in a browser and in the Claude desktop
-  app). The bar under the header tells them how to get a copy of their own:
-  Share, then Duplicate. A duplicate is their own copy: its questions run on
+  app). The bar under the header tells them to make a copy of their own
+  ([the clicks](#duplicate-the-shared-copy)). A duplicate is their own copy:
+  its questions run on
   their Claude account and their connectors, and its conversations stay in
   their browser.
 - **What a search sends out.** With "Search the web" ticked, the queries

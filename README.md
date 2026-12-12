@@ -26,9 +26,9 @@ AI.
 
 A prototype of an AI chat for understanding complex ideas, implemented as a Claude Artifact.
 
-It looks like an ordinary chat, and any part of an answer can be asked about
+It looks like an ordinary chat, except that any part of an AI answer can be asked about
 on its own: a sentence, a few highlighted words, a formula, one symbol in a
-formula, a box or a link of a diagram. The side question opens beside the
+formula, a box or a link of a diagram, **recursively**. The side question opens beside the
 answer it is about. So the conversation is a tree, and every branch is kept.
 
 ![An answer about knowledge distillation, with a side thread open beside the sentence it asks about](docs/side-thread.png)

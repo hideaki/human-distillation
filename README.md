@@ -754,6 +754,7 @@ Words in a question steer the stand-in, for trying the awkward paths:
 | In the question | The stand-in |
 | --- | --- |
 | `#math` | answers with formulas of every kind |
+| `#abbr` | uses an abbreviation, defined with what its letters stand for |
 | `#long` | writes a much longer answer |
 | `#slow` | thinks for five seconds first |
 | `#error` | fails part-way |

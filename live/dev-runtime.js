@@ -9,6 +9,7 @@
 //   #slow     think for five seconds
 //   #long     write a much longer answer
 //   #math     formulas of every kind, including ones that should not be drawn
+//   #abbr     use an abbreviation, and define it as Claude is asked to
 //   notion    use the Notion tools, when the page offers them
 //   #parts    with notion: the page read is a long one, and all its parts are read
 //   #skim     with notion: the page read is a long one, and only its first part is read
@@ -178,6 +179,9 @@
         '\\underbrace{\\sum_{i=1}^{n} \\left( y_i - \\hat{y}_i \\right)^2}_{\\text{squared error}} + \\lambda \\lVert w \\rVert_2^2 + \\frac{1}{2\\sigma^2} \\sum_{k=1}^{K} \\left( \\theta_k - \\mu_k \\right)^2 + \\log \\det \\Sigma + \\frac{n}{2} \\log 2\\pi',
         '$$');
     }
+    // An abbreviation, defined as Claude is asked to: its letters first.
+    const abbr = /#abbr/.test(q);
+    if (abbr) body.push('', 'An abbreviation is defined like any other term, and its definition opens with what the letters stand for. This placeholder was not written by an LLM.');
     // The page it read is named as a link, as Claude is asked to do.
     if (notes.length) body.push('', 'From Notion the stand-in read: ' + notes.join('; ') + '.' + (notes.cite ? ' Its source is ' + notes.cite + '.' : ''));
     if (notes.web.length) body.push('', 'From the web the stand-in read: ' + notes.web.join('; ') + '.' + (notes.web.cite ? ' Its source is ' + notes.web.cite + '.' : ''));
@@ -189,6 +193,7 @@
       '@@@',
       'term: stand-in runtime = A local replacement for Claude that returns canned text, used for testing the page.',
       'term: inline code = A short piece of code set inside a sentence.',
+      ...(abbr ? ['term: LLM = Large language model: a program trained on a great deal of text to continue it, which is what Claude is.'] : []),
       'next: What would a real answer look like?',
       'next: Show the same thing with #long',
       'next: What happens on an #error?');

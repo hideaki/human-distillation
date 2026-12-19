@@ -62,7 +62,7 @@ in step when a feature is added or the way to publish changes.
   `.claude/launch.json`. Port 4174. `/` is the page with the stand-in, `/built`
   the built file, `/test` the flow tests.
 - The stand-in answers with placeholder text. Words in a question steer it:
-  `#math`, `#slow`, `#long`, `#error`, `#refuse`, `#deny`, "notion" and `#web`
+  `#math`, `#abbr`, `#slow`, `#long`, `#error`, `#refuse`, `#deny`, "notion" and `#web`
   (with `#parts` or `#skim` for a long page, read whole or only its start).
   `?missing=web` or `?missing=notion` in the page's address plays a viewer
   who has not added that connector. `?visitor&missing=sample` plays a
@@ -116,6 +116,10 @@ uses the user's existing connections with no sign-in of its own.
 - An answer is prose, then optionally one fenced `graph` block, then a line
   `@@@` followed by `term: <term> = <definition>` and `next: <question>` lines.
   Formulas are LaTeX: `$...$` in a sentence, `$$...$$` on a line of its own.
+- The definition of an abbreviation opens with what its letters stand for,
+  and so does an answer to a question about one. Only `rules()` makes this
+  so: the page neither checks it nor has a field for it, and an abbreviation
+  is listed as a term on the same grounds as any other.
 - The model is chosen by tier (Fast, Balanced, Deep), not by name.
 - A question asked with a button is worded by the page in English and
   reaches Claude as the person's turn. Each ends with `WORDED`, which says

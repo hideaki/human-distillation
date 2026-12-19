@@ -1050,6 +1050,8 @@
     has(lastCall().turns[0].content, 'After every answer, however short, add a line containing only @@@', 'The rules sent to Claude');
     has(lastCall().turns[0].content, 'a formula, a symbol or a part of a diagram', 'The rules sent to Claude');
     has(lastCall().turns[0].content, 'so list only the terms that are new in this answer', 'The rules sent to Claude');
+    has(lastCall().turns[0].content, 'begin its definition with what its letters stand for', 'The rules sent to Claude');
+    has(lastCall().turns[0].content, 'When you are asked about an abbreviation, say what its letters stand for', 'The rules sent to Claude');
     has(lastCall().turns[0].content, 'A question asked with a button is worded by the app', 'The rules sent to Claude');
     // "I know this" takes the dots away everywhere, not only where it was pressed.
     await click(button($('#gloss'), 'I know this'), '"I know this"');

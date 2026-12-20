@@ -62,6 +62,11 @@ an answer loses you, which happens a lot with hard material.
   "Got it" closes one and leaves a one-line takeaway on the passage.
 - **Branch anywhere.** "Continue from here" under an earlier answer starts a
   new branch there and folds what came after.
+- **Read the other threads.** A thread knows only the turns that lead to
+  it. With "Read the other threads" ticked under its message box, a question
+  is sent with the rest of the conversation too, as it stands at that
+  moment: for a question about the whole, or to carry an idea from one
+  thread into another. The answer names the threads it read.
 - **Diagrams.** Claude includes a diagram of relations when it judges one
   helpful, or when asked ("Show this as a diagram"). Every box and link can
   be clicked and asked about.
@@ -647,6 +652,14 @@ turns on its own path to the root: for question 5 above, that is 1, 3 and 5
 (the thick boxes), and not 2 or 4. The instructions go first, as an ordinary
 turn, because the runtime has no system prompt.
 
+With "Read the other threads" ticked, the other turns go along as well: 2
+and 4 above, in a note the page adds to the question, thread by thread, each
+with its title and the answer it leaves from. Pages those turns read travel
+by name and address only. The note is not kept. The turn keeps the list of
+the turns it was shown, and a later question in the same thread gets the
+threads afresh, with what was added since marked as new. When the other
+threads are too long to send, the oldest answers are cut to their start.
+
 ### One question, end to end
 
 ```mermaid
@@ -794,8 +807,8 @@ npm test
 ```
 
 This runs the parsing tests, the Notion tests, the web tests, the inbox
-tests, the sheet tests and a static check (ESLint, if one is installed;
-skipped otherwise).
+tests, the sheet tests, the threads tests and a static check (ESLint, if one
+is installed; skipped otherwise).
 It needs Node and installs nothing.
 
 The flow tests click through the real page against the stand-in. They run in

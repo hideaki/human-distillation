@@ -1,6 +1,6 @@
 # Testing
 
-Seven layers. The first six need nothing installed.
+Eight layers. The first seven need nothing installed.
 
 | Layer | What it checks | How to run it |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ Seven layers. The first six need nothing installed.
 | Web tests | How the web is searched and read for Claude, which addresses may be read, and what happens when a connector is not there | `npm test` |
 | Inbox tests | How an answer sent to the page from another chat is read, and when the page hears of one | `npm test` |
 | Sheet tests | The questions a sent answer asks: the sender's list, where a question is found in the text, what Claude is told of the answers, a proposed answer, the reply | `npm test` |
+| Threads tests | A question asked with "Read the other threads": what Claude is told of the rest of the conversation, what is cut when it is long, what a later question is told | `npm test` |
 | Static check | A name that hides an outer name, a name used before it is defined | `npm test` (needs an ESLint, see below) |
 | Flow tests | The real page, clicked through against the stand-in for Claude | open `/test` in the Browser pane |
 
@@ -24,8 +25,8 @@ npm test
 ```
 
 This is `node live/test/run.js`. It runs the parsing tests, the Notion tests,
-the web tests, the inbox tests, the sheet tests, then the static check, and
-prints a summary.
+the web tests, the inbox tests, the sheet tests, the threads tests, then the
+static check, and prints a summary.
 It exits with an error if any fails.
 
 ## Parsing tests
@@ -98,6 +99,28 @@ Claude and that it goes with the turn being asked and no other, that
 `rules()` allows a proposed answer in every thread of such a conversation,
 that `LLM.parse` reads proposals only under the `@@@` and by the number of
 their question, and the wording of the copied reply.
+
+## Threads tests
+
+```bash
+node --test live/test/threads.test.js
+```
+
+`live/test/threads.test.js` covers a question asked with "Read the other
+threads" ticked. The page hands `llm.js` the other threads as a list
+(`threadsFor` in `app.js`), and the tests give `LLM.treeNote` such lists,
+made up: the wording of the note for each kind of thread, the order of
+cutting when it is too long (the oldest answers to their start, then left
+out, every question kept), the mark on what is new since the threads were
+last read, and that pages travel by name and address without their text.
+Through `LLM.ask` they check that the note stands in the turn being asked,
+before the sheet, that it has its share of the prompt (100 KB at most, 30 KB
+when the thread itself is long), what a turn above is told once its answer
+has read the threads, and that an address only another thread read may be
+read again on the web while one nobody named is still refused.
+
+The flow tests of the group "Other threads" drive it on the page:
+`/test?only=other threads` (which also runs its row of the grid).
 
 ## Static check
 
@@ -212,12 +235,18 @@ action that every thread offers is run once in each kind of thread:
 | Got it, and Reopen | not offered | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Write-up | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Copy | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Read the other threads | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 The last two kinds hang from an answer that was sent to the page with
 questions: the thread of one question, and the check of the reader's
 answers. They start from a different conversation, so their entries in
 `KINDS` say what differs: what the thread opens with, its chips, and how it
 is found again once folded, since it has no mark of its own in the text.
+
+A thread is offered "Read the other threads" only when the conversation
+has a turn that is not on its path. So that row first makes one: for the
+main thread a side thread, for a side thread a second question in the main
+thread.
 
 The main thread has no "Got it"; its cell checks that the button is absent.
 The "Check" cell writes an explanation in the message box, sends it, and then
@@ -235,6 +264,7 @@ end of the grid section then runs every pair.
     live/test/web.test.js     the web tests
     live/test/inbox.test.js   the inbox tests
     live/test/sheet.test.js   the sheet tests
+    live/test/threads.test.js the threads tests
     live/test/extract.js      gets the app's pure functions into Node
     live/test/eslintrc.json   the two rules of the static check
     live/test/run.js          the one command (npm test)

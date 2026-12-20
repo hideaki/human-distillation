@@ -345,6 +345,9 @@ mark.resolved.last::after { content: "✓"; color: var(--done-line); }
 .sources .k { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .sources .src { background: var(--chip); color: var(--ink); border-radius: 999px; padding: 1px 9px; text-decoration: none; }
 .sources a.src:hover { text-decoration: underline; }
+/* The threads an answer read: each name opens its thread. */
+.sources button.src { border: 0; font: inherit; cursor: pointer; text-align: left; }
+.sources button.src:hover { text-decoration: underline; }
 .sources .src.error { color: var(--warn); }
 .sources .src.running { color: var(--muted); }
 

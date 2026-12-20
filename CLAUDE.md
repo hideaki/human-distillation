@@ -64,6 +64,9 @@ in step when a feature is added or the way to publish changes.
 - The stand-in answers with placeholder text. Words in a question steer it:
   `#math`, `#abbr`, `#slow`, `#long`, `#error`, `#refuse`, `#deny`, "notion" and `#web`
   (with `#parts` or `#skim` for a long page, read whole or only its start).
+  A question asked with "Read the other threads" is answered with a line
+  that says how many threads and turns the stand-in was shown; words in
+  those threads do not steer it.
   `?missing=web` or `?missing=notion` in the page's address plays a viewer
   who has not added that connector. `?visitor&missing=sample` plays a
   visitor to someone else's copy who cannot ask (the shared copy), and
@@ -78,7 +81,8 @@ in step when a feature is added or the way to publish changes.
   other, `?missing=db` is a copy published without the store, and `?visitor`
   a viewer who is not the owner.
 - Tests: `npm test` runs the parsing tests, the Notion tests, the web tests,
-  the inbox tests, the sheet tests and the static check. The flow
+  the inbox tests, the sheet tests, the threads tests and the static check.
+  The flow
   tests run in the Browser pane at `/test`. `live/TESTING.md` explains all
   three, including the grid (every per-thread action in every kind of thread).
 - Publish: the app lives as two Claude artifacts in the author's Claude
@@ -238,6 +242,36 @@ uses the user's existing connections with no sign-in of its own.
   taken for a visitor here, and for the owner by the inbox. When Claude's
   Share menu changes, `howTo` is what to change, with the README's steps and
   its two screenshots.
+- The other threads: a question is sent with its own path and nothing
+  else, unless "Read the other threads" is ticked under the message box.
+  Then the turn has `wide`, and `runNode` hands `LLM.ask` the rest of the
+  conversation as it stands (`threadsFor` in `app.js`: every finished turn
+  not on the path, grouped into threads by `homeOf`, each with the title
+  the map gives it). `LLM.treeNote` words it as a note, added to the turn
+  being asked before the sheet's note (`fitted`) and never kept in a turn's
+  `prompt`. It never reaches across conversations. Pages those turns read
+  go by title, address and how much was read, without their text; an
+  address in the note counts as named for `mayRead`, as one in the answers
+  above does. The note has what the path leaves of the prompt, 100 KB at
+  most and 30 KB at least (`TREE`, `TREE_LEAST`); too long, its oldest
+  answers are cut to their start and then left out, questions kept. The
+  answered turn keeps `read`: `{ at, turns, cut }`, the turns it was shown
+  and those not shown whole, and nothing of their text. A later question in
+  the thread gets the threads afresh, with what its last reading did not
+  have marked "(new)" (a turn not in `read.turns`, or `redone` since: "Try
+  again" stamps that). A turn above whose answer read the threads says so
+  in one line (`readThen`). `rules()` gets a line for it, and asks Claude
+  to name the thread a point comes from by its title.
+- The box belongs to the thread, not to `prefs`: it starts as the turn
+  above was asked (`wideNext`; an explanation in between does not count),
+  `ui.wide` holds what the reader set for the next question, and moving
+  the end of the thread drops that (`setLeaf`). It is offered only where
+  there is a turn off the path (`hasOthers`). A thread opened by pointing
+  at an answer that read the threads is asked with them too; any other
+  starts without. "Explain it back", the sheet's helps when they open a
+  thread, and "Check them together" are never asked with them. Under the
+  answer, `threadsRow` names the threads read, each a button that opens
+  its thread.
 - A connector the viewer has not added: `connectors()` asks the runtime for
   the list at load (listing never prompts) and `rt.missing` records what is
   absent. That lookup is then not lent to Claude, and the message box shows

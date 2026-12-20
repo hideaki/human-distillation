@@ -1204,6 +1204,138 @@
     ok(!$('#modal.show'), 'No write-up opens');
   });
 
+  // ----- the other threads -----
+
+  const wideBox = start => $('.composer .toggle input[data-wide]', pane(start || 'root'));
+  const TREE_HEAD = '\n\n(The app added this note. I ticked "Read the other threads", so here is the rest of this conversation as it stands now:';
+  const TREE_END = '--- End of the other threads.)';
+  const READ_BEFORE = '\n\n[For this question the other threads of this conversation were shown to you, as they stood then. They are not repeated here. ';
+  const threadsRow = id => $(`.turn[data-node="${id}"] .sources.threads`);
+  const threadChips = id => $$('.src', threadsRow(id));
+  // Bring something into view and let the page hear of the scroll before it
+  // is pointed at: a scroll that arrives after the ask menu has opened closes
+  // it, and a page that is not on screen hears of its scrolls late.
+  async function atRest(el) {
+    const t = performance.now();
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    await until(() => scrolls.some(x => x.t >= t), 'the scroll', 1500).catch(() => {});
+    await frameDrawn();
+    return el;
+  }
+  const closeThread = async id => { await click($('header button[aria-label="Close this thread"]', pane(id)), 'the × of the thread'); await until(() => !pane(id), 'the thread to close'); };
+
+  test('Other threads', 'the box is offered where there is another thread; a question asked with it is sent with the rest of the conversation, and the answer names what it read', async () => {
+    await given('main');
+    ok(!wideBox(), 'With one thread there is nothing else to read, and no box');
+    await given('passage');
+    const side = lastStart();
+    ok(wideBox() && !wideBox().checked, 'The main thread offers the box, not ticked');
+    eq(txt(wideBox().closest('label')), 'Read the other threads', 'Its label');
+    ok(!wideBox(side), 'The side thread has nothing else to read: the main thread is all on its path');
+    const prefs = JSON.stringify(store().prefs);
+    await click(wideBox(), 'the box');
+    ok(wideBox().checked, 'The box is ticked');
+    const q = 'Where does this stand?';
+    const id = await sendIn('root', q);
+    await until(() => threadsRow(id), 'the row to say that the threads are being read');
+    has(txt(threadsRow(id)), 'Reading 1 turn…', 'While the answer is written');
+    const n = await answered(id);
+    await drawn();
+    const sent = lastCall().prompt;
+    ok(sent.startsWith(q + TREE_HEAD), 'The question is sent with the note: ' + show(sent));
+    has(sent, `\n--- “A real answer would open with the point itsel…”: about this part of your answer to “${FIRST}” above: "${SENT}"\nMe: Explain further\nYou: ${SIDE_REPLY}`, 'The side thread in the note');
+    ok(sent.endsWith(TREE_END), 'The note ends the message');
+    lacks(sent, '@@@', 'The note');
+    lacks(sent, 'term:', 'The note');
+    eq(lastCall().turns.length, 4, 'The turns sent are still those of the path');
+    has(lastCall().turns[0].content, 'For this question they have let you read the rest of the conversation too.', 'Claude is told what the note is');
+    same([n.wide, n.prompt, n.read.turns, n.read.cut, typeof n.read.at], [true, q, [side], [], 'number'], 'What is kept with the turn: how it was asked and which turns it read, not their text');
+    eq(JSON.stringify(store().prefs), prefs, 'The box is not a setting');
+    has(txt(answerText(id)), 'The stand-in was shown 1 other thread, with 1 turn in all.', 'The answer');
+    // Under the answer: the thread it read, by the name the map gives it.
+    same([txt($('.k', threadsRow(id))), threadChips(id).map(txt)], ['Threads', ['“A real answer would open with the point itsel…”']], 'The row under the answer');
+    await closeThread(side);
+    await click(threadChips(id)[0], 'the thread named under the answer');
+    await until(() => pane(side), 'the thread to open');
+
+    // Below such an answer the box stays ticked, and the next question gets
+    // the threads as they then stand, with what is new marked.
+    ok(wideBox().checked, 'The box stays ticked below an answer that read the threads');
+    ok(wideBox(side) && !wideBox(side).checked, 'The side thread now has something to read, and its own box is not ticked');
+    const more = await sendIn(side, 'And one more thing?');
+    await answered(more);
+    eq(lastCall().prompt, 'And one more thing?', 'A question in a thread whose box is not ticked is sent alone');
+    const next = await sendIn('root', 'And now?');
+    await answered(next);
+    await drawn();
+    const again = lastCall();
+    ok(again.prompt.startsWith('And now?' + TREE_HEAD), 'The next question is sent with the note');
+    has(again.prompt, ' What is marked "(new)" was added or rewritten after you last read the threads.\n', 'The note says what the mark means');
+    has(again.prompt, `\nMe: Explain further\nYou: ${SIDE_REPLY}`, 'A turn that was read before is not marked');
+    has(again.prompt, '\nMe (new): And one more thing?\nYou: ', 'A turn added since is marked');
+    eq(again.turns[3].content, q + READ_BEFORE + 'The note at the end of my latest message has them as they stand now.]', 'The earlier question says that its answer read the threads, and does not repeat them');
+    same(node(next).read.turns, [side, more], 'The turns the second answer read');
+    eq(threadChips(next).length, 1, 'Two turns of one thread are one name under the answer');
+
+    // Unticked: the question goes alone, and Claude is told that the
+    // threads are no longer in front of it.
+    await click(wideBox(), 'the box');
+    ok(!wideBox().checked, 'The box is unticked');
+    const alone = await sendIn('root', 'And without them?');
+    await answered(alone);
+    await drawn();
+    eq(lastCall().prompt, 'And without them?', 'The question sent');
+    eq(lastCall().turns[5].content, 'And now?' + READ_BEFORE + 'If a question needs them, say that they are not in front of you now, and that I can ask again with "Read the other threads" ticked.]', 'What the turn above says');
+    lacks(lastCall().turns[0].content, 'rest of the conversation', 'The instructions');
+    same(['wide' in node(alone), 'read' in node(alone), !!threadsRow(alone)], [false, false, false], 'A turn asked without the threads');
+    ok(!wideBox().checked, 'The box stays unticked below an answer that did not read them');
+    // A reload keeps what each answer read.
+    await reload();
+    await drawn();
+    same([threadChips(id).length, threadChips(next).length, !!threadsRow(alone), wideBox().checked], [1, 1, false, false], 'After a reload');
+    tidy('After the threads were read');
+  });
+
+  test('Other threads', 'a thread opened on an answer that read the others reads them too, and one opened on any other answer does not', async () => {
+    await given('passage');
+    await click(wideBox(), 'the box');
+    const wide = await sendIn('root', 'Where does this stand?');
+    await answered(wide);
+    await drawn();
+    // Pointing at an answer that read nothing.
+    await click(await atRest(sentence(mainText(), 'It would then give')), 'a sentence of the first answer');
+    const plain = await explain();
+    ok(!node(plain).wide && !node(plain).read, 'A thread on an ordinary answer is asked without the threads');
+    lacks(lastCall().prompt, TREE_HEAD, 'The question sent');
+    ok(wideBox(plain) && !wideBox(plain).checked, 'Its box is not ticked');
+    // Pointing at the answer that read the threads.
+    await click(await atRest(sentence(answerText(wide), 'A real answer would open')), 'a sentence of the answer that read the threads');
+    const on = await explain();
+    same([node(on).wide, node(on).parent, node(on).verb], [true, wide, 'explain'], 'The thread on that answer');
+    const sent = lastCall().prompt;
+    ok(sent.startsWith(`About this part of your answer:\n"${SENT}"\n\n`), 'The question sent: ' + show(sent));
+    has(sent, TREE_HEAD, 'It is sent with the note');
+    has(sent, '\nMe: Explain further\nYou: ' + SIDE_REPLY, 'The note holds the other side threads');
+    lacks(sent.slice(sent.indexOf(TREE_HEAD)), 'Where does this stand?', 'The note leaves out the turns of its own path');
+    ok(threadsRow(on), 'Its answer names what it read');
+    ok(wideBox(on).checked, 'The box of the new thread is ticked');
+    // A one-click question there goes the same way; an explanation does not.
+    const had = ids();
+    await click(chip(on, 'Show me an example'), 'the chip "Show me an example"');
+    const v = await fresh(had);
+    await answered(v);
+    ok(node(v).wide && lastCall().prompt.includes(TREE_HEAD), 'A one-click question in a thread whose box is ticked reads the threads');
+    await click(button($('.composer .opts', pane(on)), 'Explain it back'), '"Explain it back"');
+    await until(() => $('.composer.back', pane(on)), 'the box to change over');
+    ok(!wideBox(on), 'No box while an explanation is written');
+    const before = ids();
+    type($('.composer .msg', pane(on)), 'It says that the first sentence carries the point.');
+    key($('.composer .msg', pane(on)), 'Enter', { ctrlKey: true });
+    const back = await fresh(before, 'the explanation to become a turn');
+    await answered(back);
+    ok(!node(back).wide && !lastCall().prompt.includes(TREE_HEAD), 'An explanation is checked against its own thread');
+  });
+
   // ----- reload -----
 
   test('Reload', 'a reload restores the conversation, the marks and the columns', async () => {
@@ -2752,6 +2884,51 @@
         same([ta.value, ta.readOnly, ta.selectionStart, ta.selectionEnd, doc.activeElement === ta], [md, true, 0, md.length, true], 'The text, selected');
         eq(grab.text, null, 'The clipboard');
         tidy('After a copy');
+      },
+    },
+    wide: {
+      label: 'Read the other threads',
+      run: async kind => {
+        await given(kind === 'main' ? 'passage' : kind);
+        const K = KINDS[kind];
+        // Something else to read: for the main thread the side thread, and
+        // for a side thread a second question of the main thread.
+        let other, there;
+        if (kind === 'main') {
+          other = lastStart();
+          there = '\nMe: Explain further\nYou: ' + SIDE_REPLY;
+        } else {
+          const side = lastStart();
+          ok(!wideBox(side), 'A thread with nothing else to read has no box');
+          other = await sendIn('root', 'And in the main thread?');
+          await answered(other);
+          await drawn();
+          ok(pane(side), 'The thread is still open');
+          there = '\n--- “And in the main thread?”: goes on from ';
+        }
+        const id = kind === 'main' ? 'root' : lastStart();
+        const leaf = cols().find(c => c.start === id).leaf;
+        const box = await until(() => wideBox(id), 'the box under the message box');
+        eq(txt(box.closest('label')), 'Read the other threads', 'Its label');
+        ok(!box.checked, 'It is not ticked');
+        await click(box, 'the box');
+        const q = 'How does this fit with the rest?';
+        const next = await sendIn(id, q);
+        const n = await answered(next);
+        await drawn();
+        const sent = lastCall().prompt;
+        ok(sent.startsWith(q + TREE_HEAD), 'The question is sent with the other threads: ' + show(sent));
+        has(sent, there, 'The other thread, in the note');
+        if (kind !== 'main') has(sent, '\nMe: And in the main thread?\nYou: ', 'Its turn');
+        // In a conversation that has a sheet, the reader's answers still end the message.
+        if (K.sent) has(sent, TREE_END + '\n\n' + NOTE_HEAD, 'The sheet follows the threads');
+        else ok(sent.endsWith(TREE_END), 'The note ends the message');
+        same([n.parent, n.q, n.prompt, n.wide, n.read.turns, n.read.cut, n.phase], [leaf, q, q, true, [other], [], 'done'], 'The turn');
+        has(txt(answerText(next)), 'The stand-in was shown 1 other thread, with 1 turn in all.', 'The answer');
+        same([txt($('.k', threadsRow(next))), threadChips(next).length], ['Threads', 1], 'The row under the answer');
+        ok(wideBox(id).checked, 'The box stays ticked for the next question of the thread');
+        if (K.mark) ok(K.mark(id).classList.contains('active'), 'The thread stays attached to what was pointed at');
+        tidy('After a question that read the other threads');
       },
     },
   };

@@ -56,7 +56,7 @@
   // later column starts at a turn attached to a passage in the column before.
 
   let store, state, prefs;
-  const ui = { pending: null, back: {}, shown: [], shownConv: null, places: {}, resizing: false, focus: null, focusInput: null, glossPinned: false, confirmDel: null, unfolded: {}, sheetOpen: {}, reply: null };
+  const ui = { pending: null, back: {}, wide: {}, shown: [], shownConv: null, places: {}, resizing: false, focus: null, focusInput: null, glossPinned: false, confirmDel: null, unfolded: {}, sheetOpen: {}, reply: null };
   const live = {}; // answers being written: "<conversation>/<turn>" -> { ctl, sources }
 
   const N = id => state.nodes[id];
@@ -119,6 +119,8 @@
   function setLeaf(ci, id) {
     state.cols[ci].leaf = id;
     state.tips[state.cols[ci].start] = id;
+    // "Read the other threads" goes by the turn the thread now ends with.
+    delete ui.wide[state.cols[ci].start];
   }
 
   // Drop columns whose attachment point is no longer on screen.
@@ -1137,6 +1139,122 @@
     return null;
   }
 
+  // ---------- the other threads ----------
+  // A question is sent with the turns on its own path, so a thread knows
+  // nothing of the others. With "Read the other threads" ticked under the
+  // message box it is sent with the rest of the conversation too, as it
+  // stands at that moment (see llm.js). Such a turn has `wide`, and once
+  // answered `read`: { at, turns, cut }, when its answer was shown the
+  // threads, which turns, and those of them not shown whole. A turn that
+  // is asked again has `redone`, the time, so that its new answer counts
+  // as one not read yet. Nothing of their text is kept: a later question
+  // in the thread gets the threads afresh, and is told what is new since.
+  //
+  // The box belongs to the thread. It starts as the turn above was asked:
+  // ticked below an answer that read the threads, also in a side thread
+  // opened on such an answer, and unticked anywhere else.
+
+  // The first turn of the thread a turn is in, as seen from a path (`on`):
+  // a thread starts where something was pointed at, where the path is
+  // left, and where a message has more than one continuation.
+  function homeOf(id, on) {
+    for (let x = N(id); x; x = N(x.parent)) {
+      if (x.anchor || !x.parent || on.has(x.parent) || typedKids(x.parent).length > 1) return x;
+    }
+    return null;
+  }
+
+  // A turn another thread may be shown: answered, and not being written.
+  const readable = n => !!n.raw && !busy(n);
+  // How many threads an answer names under it before "and N more".
+  const READ_SHOWN = 6;
+  // Whether a question asked below `id` would have other threads to read.
+  function hasOthers(id) {
+    const on = new Set(pathTo(id));
+    return Object.values(state.nodes).some(n => !on.has(n.id) && readable(n));
+  }
+
+  // A thread by the name the map gives it, without the quotation marks.
+  const threadTitle = n => label(n).replace(/^“([^]*)”$/, '$1');
+  const threadKind = a => (!a ? 'branch' : a.check ? 'check' : a.ask ? 'ask' : a.part ? 'part' : a.sym ? 'symbol' : a.math ? 'formula' : 'passage');
+
+  // The rest of the conversation for the turn `id`, which is about to be
+  // asked: every other thread in reading order, as llm.js words it.
+  function threadsFor(id) {
+    const path = pathTo(id), on = new Set(path);
+    // What is new is new since the last answer above that read the threads.
+    const before = path.slice(0, -1).reverse().map(N).find(x => x.read);
+    const seen = before ? new Set(before.read.turns) : null;
+    const homes = new Map();
+    (function walk(x) {
+      const n = N(x);
+      if (!on.has(x) && readable(n)) {
+        const home = homeOf(x, on);
+        if (!homes.has(home.id)) homes.set(home.id, { home, turns: [] });
+        homes.get(home.id).turns.push(n);
+      }
+      [...anchoredKids(x), ...typedKids(x)].forEach(k => walk(k.id));
+    })('root');
+    const threads = [...homes.values()].map(({ home, turns: its }) => {
+      const from = N(home.parent), a = home.anchor;
+      return {
+        id: home.id, title: threadTitle(home), kind: threadKind(a), on: a ? about(a) : '',
+        from: { q: from.noq ? '' : from.q, title: on.has(from.id) ? '' : threadTitle(homeOf(from.id, on)) },
+        turns: its.map(n => ({
+          id: n.id, seq: n.seq, q: n.noq ? '' : n.q, back: !!n.back, a: LLM.parse(n.raw).text,
+          pages: (n.sources || []).filter(s => s.kind === 'page' && s.state === 'done'),
+          fresh: !!seen && (!seen.has(n.id) || (n.redone || 0) >= before.read.at),
+        })).filter(u => u.a),
+      };
+    });
+    return { since: !!before, threads };
+  }
+
+  // The box of the thread that starts at `start`, for a question below
+  // `leaf`: as the reader set it, or as the turn above was asked. An
+  // explanation in between does not count, since it is never asked that way.
+  function wideNext(start, leaf) {
+    if (!hasOthers(leaf)) return false;
+    if (ui.wide[start] != null) return ui.wide[start];
+    let from = N(leaf);
+    while (from.back && N(from.parent)) from = N(from.parent);
+    return !!from.wide;
+  }
+  // What a new turn takes on from it. The box then goes by that turn.
+  function wideFor(start, leaf) {
+    const wide = wideNext(start, leaf);
+    delete ui.wide[start];
+    return wide ? { wide: true } : {};
+  }
+
+  // While an answer that reads the threads is being written.
+  function readingRow(count) {
+    return el('div.sources.threads', {}, el('span.k', {}, 'Threads'),
+      el('span.src.running', {}, `Reading ${count} ${count === 1 ? 'turn' : 'turns'}…`));
+  }
+
+  // The threads an answer read, under it: one name for each, which opens it.
+  function threadsRow(n) {
+    const on = new Set(pathTo(n.id)), cut = new Set(n.read.cut || []);
+    const homes = new Map();
+    n.read.turns.filter(id => N(id)).forEach(id => {
+      const home = homeOf(id, on);
+      if (!homes.has(home.id)) homes.set(home.id, { home, part: false });
+      if (cut.has(id)) homes.get(home.id).part = true;
+    });
+    const list = [...homes.values()];
+    const box = el('div.sources.threads', { title: 'The other threads of this conversation that Claude was shown for this answer' }, el('span.k', {}, 'Threads'));
+    list.slice(0, READ_SHOWN).forEach(({ home, part }) => box.append(el('button.src', {
+      type: 'button', 'data-thread': home.id, title: 'Open this thread',
+      on: { click: () => reveal(home.id) },
+    }, rich(label(home)), part ? ' (in part)' : '')));
+    if (list.length > READ_SHOWN) {
+      const rest = list.slice(READ_SHOWN);
+      box.append(el('span.src', { title: rest.map(x => label(x.home)).join('\n') }, `and ${rest.length} more` + (rest.some(x => x.part) ? ', some in part' : '')));
+    }
+    return box;
+  }
+
   // ---------- asking Claude ----------
 
   // Ask for the answer to a turn, with the turns above it as the context.
@@ -1147,10 +1265,17 @@
     if (live[key]) live[key].ctl.abort();
     const ctl = new AbortController();
     const job = live[key] = { ctl, sources: [] };
+    const began = Date.now();
+    // An answer that is written again is new to a thread that read the old one.
+    if (n.raw) n.redone = began;
     Object.assign(n, { raw: '', phase: 'pending', err: null, truncated: false, sources: null });
+    delete n.read;
     const history = [];
-    for (let p = conv.nodes[n.parent]; p; p = conv.nodes[p.parent]) history.unshift({ prompt: p.prompt, raw: p.raw, sources: p.sources });
+    for (let p = conv.nodes[n.parent]; p; p = conv.nodes[p.parent]) history.unshift({ prompt: p.prompt, raw: p.raw, sources: p.sources, read: !!p.read });
     const mine = () => live[key] === job;
+    // The rest of the conversation as it stands now, for a question asked with it.
+    const tree = n.wide ? threadsFor(id) : null;
+    if (tree) job.reading = tree.threads.reduce((a, t) => a + t.turns.length, 0);
 
     LLM.ask({
       history,
@@ -1163,12 +1288,14 @@
       effort: n.verb || n.back || n.help ? 'low' : null, // one-click questions and checks should come back quickly
       sheet: conv.sheet && conv.sheet.asks.length ? conv.sheet : null,
       about: askOf(conv.nodes, id),
+      tree,
       signal: ctl.signal,
       onText: raw => { if (mine()) { n.raw = raw; n.phase = 'streaming'; paint(conv, id); } },
       onTool: list => { if (mine()) { job.sources = list; paint(conv, id); } },
     }).then(res => {
       if (!mine()) return;
       Object.assign(n, { raw: res.raw, phase: 'done', truncated: res.truncated, sources: res.sources.length ? res.sources : null });
+      if (res.read) n.read = { at: began, turns: res.read.turns, cut: res.read.cut };
     }, e => {
       if (!mine()) return;
       const code = (e && e.code) || 'upstream_error';
@@ -1269,6 +1396,8 @@
         status: later ? 'queued' : 'open',
         ready: false,
         ...looksFor(p.nodeId, typed),
+        // On an answer that read the other threads, so does the question about it.
+        ...(N(p.nodeId).wide && hasOthers(p.nodeId) ? { wide: true } : {}),
       });
       // Words of the question a thread opens with, not of Claude's reply.
       if (p.lead) n.anchor.lead = true;
@@ -1277,7 +1406,7 @@
       // The passage already has a thread: the question continues it.
       const end = N(tipOf(n.id));
       if (busy(end)) { toast('That thread is still being answered. Ask again in a moment.'); return; }
-      const m = newNode({ parent: end.id, q: typed, ...looks(), prompt: n.anchor.part ? LLM.partPrompt(n.anchor.text, typed) : n.anchor.sym ? LLM.symbolPrompt(n.anchor.sym, n.anchor.text, typed, n.anchor.lead) : n.anchor.math ? LLM.formulaPrompt(n.anchor.text, typed, n.anchor.lead) : LLM.askPrompt(n.anchor.text, typed, n.anchor.lead) });
+      const m = newNode({ parent: end.id, q: typed, ...looks(), ...wideFor(n.id, end.id), prompt: n.anchor.part ? LLM.partPrompt(n.anchor.text, typed) : n.anchor.sym ? LLM.symbolPrompt(n.anchor.sym, n.anchor.text, typed, n.anchor.lead) : n.anchor.math ? LLM.formulaPrompt(n.anchor.text, typed, n.anchor.lead) : LLM.askPrompt(n.anchor.text, typed, n.anchor.lead) });
       state.tips[n.id] = m.id;
       focusId = m.id;
       if (n.status === 'resolved') n.status = 'open';
@@ -1305,7 +1434,9 @@
   function addTurn(ci, props) {
     const col = state.cols[ci];
     if (busy(N(col.leaf))) return;
-    const n = newNode({ parent: col.leaf, ...props });
+    // As the thread's box says, except for an explanation, which is checked
+    // against its own thread.
+    const n = newNode({ parent: col.leaf, ...props, ...(props.back ? {} : wideFor(col.start, col.leaf)) });
     setLeaf(ci, n.id);
     const start = N(col.start);
     if (start.status === 'resolved') start.status = 'open';
@@ -1403,6 +1534,7 @@
     store.current = id;
     state = store.convs[id];
     ui.back = {};
+    ui.wide = {};
     ui.confirmDel = null;
     document.body.classList.remove('side-open');
     render();
@@ -1785,6 +1917,7 @@
     const job = live[liveKey(state, n.id)];
     const working = busy(n);
 
+    if (working && job && job.reading) ai.append(readingRow(job.reading));
     if (working && job && job.sources.length) ai.append(...sources(job.sources));
     // The question a thread opens with is there before the reply is.
     if (n.raw || n.lead) ai.append(buildText(n));
@@ -1808,6 +1941,7 @@
     }
     if (n.truncated) ai.append(el('div.fine', {}, 'This answer reached the length limit and stops early. Ask for the rest, or for less at a time.'));
     if (n.sources && n.sources.length) ai.append(...sources(n.sources));
+    if (n.read && n.read.turns.some(id => N(id))) ai.append(threadsRow(n));
     // The answers the helper proposes: each for the question it names by
     // its number, or for the one this thread is about when it names none.
     const offered = (n.phase === 'done' && sheetNow() && LLM.parse(n.raw).offers) || [];
@@ -2058,6 +2192,13 @@
             el('span', {}, k.label), el('small', {}, 'not connected')));
         }
       });
+    }
+    // The other threads, for the next question of this thread, where there are any.
+    if (col && !back && hasOthers(col.leaf)) {
+      const cb = el('input', { type: 'checkbox', id: 'wide-' + key, 'data-wide': key });
+      cb.checked = wideNext(key, col.leaf);
+      cb.addEventListener('change', () => { ui.wide[key] = cb.checked; });
+      opts.append(el('label.toggle', { title: 'Let Claude read every other thread of this conversation for your next question here, as they stand when you ask' }, cb, el('span', {}, LLM.TICK)));
     }
     opts.append(el('span.grow'));
     if (col && !back && path.some(id => N(id).raw)) {
@@ -2416,7 +2557,7 @@
     } else {
       const end = N(tipOf(th.id));
       if (busy(end)) { toast('That thread is still being answered. Ask again in a moment.'); return; }
-      const m = newNode({ parent: end.id, ...props, ...looksFor(end.id, typed) });
+      const m = newNode({ parent: end.id, ...props, ...looksFor(end.id, typed), ...wideFor(th.id, end.id) });
       state.tips[th.id] = m.id;
       focusId = m.id;
       if (th.status === 'resolved') th.status = 'open';

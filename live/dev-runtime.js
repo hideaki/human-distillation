@@ -10,6 +10,9 @@
 //   #long     write a much longer answer
 //   #math     formulas of every kind, including ones that should not be drawn
 //   #abbr     use an abbreviation, and define it as Claude is asked to
+// A question asked with "Read the other threads" ticked is answered with a
+// line that says how many threads and turns the stand-in was shown. Words in
+// those threads do not steer it.
 //   notion    use the Notion tools, when the page offers them
 //   #parts    with notion: the page read is a long one, and all its parts are read
 //   #skim     with notion: the page read is a long one, and only its first part is read
@@ -52,8 +55,12 @@
 
   // The stand-in's reply, with the answers it was told to propose: the
   // lines of a proposal go under the separator, like those of a term.
-  function reply(turns, notes) {
-    const text = written(turns, notes);
+  function reply(turns, notes, others) {
+    const said = written(turns, notes);
+    // The other threads it was sent, when the question came with them.
+    const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const shown = others && `The stand-in was shown ${count(others.threads, 'other thread')}, with ${count(others.turns, 'turn')} in all${others.fresh ? `, ${others.fresh} of them new` : ''}.`;
+    const text = !shown ? said : said.includes('\n@@@\n') ? said.replace('\n@@@\n', '\n' + shown + '\n\n@@@\n') : said + '\n\n' + shown;
     const last = turns[turns.length - 1].content;
     const told = /#offer(?::([\d,]+))?/.exec(last);
     const lines = [];
@@ -204,6 +211,17 @@
     opts = opts || {};
     const turns = typeof input === 'string' ? [{ role: 'user', content: input }] : input.slice();
     const signal = opts.signal;
+    // A question asked with "Read the other threads" carries them in a note.
+    // The stand-in counts what it was shown and sets the note aside: the
+    // words that steer it are those of the question, not of another thread.
+    const sent = turns[turns.length - 1].content;
+    const note = /\n\n\(The app added this note\. I ticked "Read the other threads"[^]*?\n--- End of the other threads\.\)/.exec(sent);
+    const others = note && {
+      threads: (note[0].match(/^--- “/gm) || []).length,
+      turns: (note[0].match(/^You(?: \(new\))?: /gm) || []).length,
+      fresh: (note[0].match(/^(?:Me[^:\n]*|You) \(new\): /gm) || []).length,
+    };
+    if (note) turns[turns.length - 1] = { ...turns[turns.length - 1], content: sent.replace(note[0], '') };
     const last = turns[turns.length - 1].content;
     const quick = opts.modelTier === 'quick';
 
@@ -264,7 +282,7 @@
       await wait(400, signal);
     }
 
-    const full = reply(turns, notes);
+    const full = reply(turns, notes, others);
     const step = quick ? 60 : 24;
     let text = '';
     for (let i = 0; i < full.length; i += step) {

@@ -268,6 +268,14 @@ uses the user's existing connections with no sign-in of its own.
   as a container), which diagrams and display formulas may use. A pane that
   changes width wraps its text again, so `renderPanes` puts a place in the
   text back where it was (see "keeping the place" in `app.js`).
+- "Copy" under an answer (`copyAnswer`) puts that answer on the clipboard
+  as Markdown (`markdownOf`): Claude's text without the `@@@` section, a
+  diagram as Mermaid, as in the write-up. The question a question's thread
+  opens with is not part of it. It stands at the right end of the row
+  under the answer (`.tools`), which every answer with text now has. Where
+  the clipboard is refused the text is shown under the answer, selected,
+  until the thread is next drawn. Selecting words of an answer does not
+  copy them: a selection is read as pointing, and the page drops it.
 - Diagrams and formulas are drawn inside shadow roots, so their drawn text
   stays out of those offsets. A formula's element also holds its LaTeX source
   as hidden text, so a formula does count in the offsets and travels with a

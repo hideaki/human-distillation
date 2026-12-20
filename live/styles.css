@@ -355,6 +355,8 @@ mark.resolved.last::after { content: "✓"; color: var(--done-line); }
 .stub { border: 1px dashed var(--faint); background: transparent; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; color: var(--muted); }
 .stub:hover { border-style: solid; color: var(--ink); }
 .stub small { font-size: inherit; color: var(--faint); }
+.tools .copy { margin-left: auto; }
+.ai .copytext { width: 100%; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: 12.5px/1.45 var(--mono); padding: 8px 10px; resize: vertical; }
 
 /* message box */
 .composer { border-top: 1px solid var(--line); padding: 10px max(14px, var(--gut) - 10px); }

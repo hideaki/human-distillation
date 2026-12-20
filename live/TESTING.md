@@ -211,6 +211,7 @@ action that every thread offers is run once in each kind of thread:
 | Check (Explain it back) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Got it, and Reopen | not offered | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Write-up | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Copy | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 The last two kinds hang from an answer that was sent to the page with
 questions: the thread of one question, and the check of the reader's

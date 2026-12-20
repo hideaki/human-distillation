@@ -92,6 +92,8 @@ an answer loses you, which happens a lot with hard material.
 - **A map.** The sidebar shows the tree, with what is open, queued and
   resolved, and a button to the next open question.
 - **Write it up.** Turns the whole tree into one document.
+- **Copy an answer.** "Copy" under any answer puts that answer on the
+  clipboard as Markdown, to paste into another chat or a document.
 - **Reader and model.** "New to this" or "Knows the basics" sets how much is
   assumed. "Fast", "Balanced" or "Deep" picks the model tier.
 

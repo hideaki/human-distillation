@@ -1826,8 +1826,11 @@
     }
 
     // Other branches that leave from this message, and the way back to it.
+    // At the far end, the answer itself to take elsewhere: seldom wanted,
+    // so it stands out of the way.
     const others = typedKids(n.id).filter(k => k.id !== path[i + 1]);
-    if (!isLeaf || others.length) {
+    const copies = !!markdownOf(n);
+    if (!isLeaf || others.length || copies) {
       const tools = el('div.tools');
       if (!isLeaf) {
         tools.append(el('button.linkbtn', {
@@ -1840,6 +1843,12 @@
         tools.append(el('button.stub', { title: 'Switch to this branch', on: { click: () => switchTo(ci, k.id) } },
           '↳ ' + clip(k.q, 40), el('small', {}, ` · ${len} ${len === 1 ? 'message' : 'messages'}`)));
       });
+      if (copies) {
+        tools.append(el('button.linkbtn.copy', {
+          type: 'button', title: 'Copy this answer as Markdown, to paste into another chat or a document',
+          on: { click: () => copyAnswer(n.id) },
+        }, 'Copy'));
+      }
       ai.append(tools);
     }
     return ai;
@@ -2643,6 +2652,33 @@
     else typed.forEach(k => { const b = el('div.dbranch.fork'); stitch(k.id, b); host.append(b); });
   }
 
+  // An answer as Markdown: what Claude wrote, without the lines the page
+  // reads for itself, and with a diagram as Mermaid, which other tools draw.
+  function markdownOf(n) {
+    return n.raw ? LLM.parse(n.raw).text.replace(/```graph\n([\s\S]*?)```/g, (m, spec) => toMermaid(spec)) : '';
+  }
+
+  // One answer on the clipboard, to take to another chat or a document.
+  function copyAnswer(id) {
+    const conv = state, text = markdownOf(N(id)) + '\n';
+    let done;
+    try { done = navigator.clipboard.writeText(text); } catch (e) { done = Promise.reject(e); }
+    done.then(
+      () => toast('Copied as Markdown.'),
+      () => {
+        // Some views refuse the clipboard; then show the text, selected,
+        // under the answer. It is gone when the thread is next drawn.
+        const ai = conv === state && $(`#panes .turn[data-node="${id}"] .ai`);
+        if (!ai) return;
+        ai.querySelectorAll('.copytext').forEach(x => x.remove());
+        const ta = el('textarea.copytext', { readonly: true, rows: '6', 'aria-label': 'This answer as Markdown' }, text);
+        ai.append(ta);
+        ta.focus({ preventScroll: true });
+        ta.select();
+        toast('Selected. Copy it with your keyboard.');
+      });
+  }
+
   // The same write-up as Markdown: side threads and forks become nested quotes.
   function outline(id, depth) {
     const n = N(id), pad = '> '.repeat(depth), out = [];
@@ -2651,7 +2687,7 @@
     }
     // The question a thread opens with, where the line above had to cut it.
     if (n.lead && n.lead.length > 160) out.push(pad + 'The question, as it was sent: ' + n.lead.replace(/\s+/g, ' '), pad.trimEnd());
-    if (n.raw) LLM.parse(n.raw).text.replace(/```graph\n([\s\S]*?)```/g, (m, spec) => toMermaid(spec)).split('\n').forEach(l => out.push((pad + l).trimEnd()));
+    if (n.raw) markdownOf(n).split('\n').forEach(l => out.push((pad + l).trimEnd()));
     out.push('');
     anchoredKids(id).filter(k => k.raw).forEach(k => out.push(...outline(k.id, depth + 1)));
     const typed = typedKids(id);

@@ -2714,6 +2714,46 @@
         ok(!$('#modal.show') && pane(id), 'The write-up closes and the thread is still there');
       },
     },
+    copy: {
+      label: 'Copy',
+      run: async kind => {
+        await given(kind);
+        const K = KINDS[kind];
+        const id = lastStart(), leaf = lastCol().leaf, turns = ids().size;
+        const tools = () => $(`.turn[data-node="${leaf}"] .tools`, pane(id));
+        const link = () => $('.copy', tools());
+        eq($$('#panes .turn').length, $$('#panes .turn .tools .copy').length, 'Every answer on screen has "Copy"');
+        // Out of the way: the last thing under the answer, at its right end.
+        eq(tools().lastElementChild, link(), 'Where "Copy" stands');
+        ok(Math.abs(link().getBoundingClientRect().right - tools().getBoundingClientRect().right) < 2, '"Copy" is at the right end of the row under the answer');
+        let grab = clipboard();
+        await click(link(), '"Copy"');
+        const md = await until(() => grab.text, 'the answer on the clipboard');
+        await until(() => toastText() === 'Copied as Markdown.', 'the toast');
+        ok(md.startsWith(kind === 'main' ? 'Placeholder answer, written by the local stand-in' : K.reply || SIDE_REPLY), 'It starts with the answer: ' + show(md));
+        ok(md.endsWith('\n') && !md.endsWith('\n\n'), 'It ends with one line break');
+        lacks(md, '@@@', 'The copy');
+        lacks(md, 'term:', 'The copy');
+        lacks(md, 'next:', 'The copy');
+        if (kind === 'main') {
+          has(md, '```mermaid\nflowchart TD\n  n0["Question"]', 'The diagram becomes Mermaid');
+          lacks(md, '```graph', 'The copy');
+          has(md, '\n' + FORMULA + '\n', 'A formula stays LaTeX');
+          has(md, 'an item with **strong** words', 'The Markdown of the answer is kept');
+        }
+        // The question a thread opens with is the page's, not the answer's.
+        if (kind === 'question') lacks(md, K.about, 'The copy');
+        same([calls().length, ids().size], [0, turns], 'Nothing is asked of Claude, and no turn is made');
+        // A view that refuses the clipboard: the text is shown, selected.
+        grab = clipboard(true);
+        await click(link(), '"Copy"');
+        const ta = await until(() => $(`.turn[data-node="${leaf}"] .copytext`, pane(id)), 'the text to be shown');
+        await until(() => toastText() === 'Selected. Copy it with your keyboard.', 'the toast');
+        same([ta.value, ta.readOnly, ta.selectionStart, ta.selectionEnd, doc.activeElement === ta], [md, true, 0, md.length, true], 'The text, selected');
+        eq(grab.text, null, 'The clipboard');
+        tidy('After a copy');
+      },
+    },
   };
 
   for (const kind of Object.keys(KINDS)) {

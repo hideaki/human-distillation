@@ -487,6 +487,13 @@ test('LLM.parse: a definition may itself contain an equals sign', () => {
   ]);
 });
 
+test('LLM.parse: a definition that opens with what an abbreviation stands for is kept whole', () => {
+  assert.deepEqual(LLM.parse('B.\n@@@\nterm: LLM = large language model: a program trained on text (it continues it).\nterm: 経産省 = 経済産業省:日本の省の一つ。').terms, [
+    { term: 'LLM', gloss: 'Large language model: a program trained on text (it continues it).' },
+    { term: '経産省', gloss: '経済産業省:日本の省の一つ。' },
+  ]);
+});
+
 test('LLM.parse: at most three next questions', () => {
   assert.deepEqual(LLM.parse('B.\n@@@\nnext: 1?\nnext: 2?\nnext: 3?\nnext: 4?').next, ['1?', '2?', '3?']);
 });
